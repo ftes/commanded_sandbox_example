@@ -17,9 +17,8 @@ defmodule SandboxDemoWeb.ConnCase do
 
   use ExUnit.CaseTemplate
 
-  using opts do
+  using do
     quote do
-      use SandboxDemo.CommandedSandbox, unquote(opts)
       # The default endpoint for testing
       @endpoint SandboxDemoWeb.Endpoint
 
@@ -30,6 +29,10 @@ defmodule SandboxDemoWeb.ConnCase do
       import Phoenix.ConnTest
       import SandboxDemoWeb.ConnCase
     end
+  end
+
+  setup_all context do
+    [commanded_application: SandboxDemo.CommandedSandbox.application_name(context)]
   end
 
   setup tags do

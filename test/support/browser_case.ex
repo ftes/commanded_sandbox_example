@@ -3,9 +3,8 @@ defmodule SandboxDemoWeb.BrowserCase do
 
   alias PhoenixTest.Playwright.Case
 
-  using opts do
+  using do
     quote do
-      use SandboxDemo.CommandedSandbox, unquote(opts)
       use SandboxDemoWeb, :verified_routes
       import PhoenixTest
       @moduletag :feature
@@ -13,7 +12,10 @@ defmodule SandboxDemoWeb.BrowserCase do
   end
 
   setup_all context do
-    Case.do_setup_all(context)
+    [
+      {:commanded_application, SandboxDemo.CommandedSandbox.application_name(context)}
+      | Case.do_setup_all(context)
+    ]
   end
 
   setup context do

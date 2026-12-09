@@ -16,9 +16,8 @@ defmodule SandboxDemo.DataCase do
 
   use ExUnit.CaseTemplate
 
-  using opts do
+  using do
     quote do
-      use SandboxDemo.CommandedSandbox, unquote(opts)
       alias SandboxDemo.Repo
 
       import Ecto
@@ -26,6 +25,10 @@ defmodule SandboxDemo.DataCase do
       import Ecto.Query
       import SandboxDemo.DataCase
     end
+  end
+
+  setup_all context do
+    [commanded_application: SandboxDemo.CommandedSandbox.application_name(context)]
   end
 
   setup tags do

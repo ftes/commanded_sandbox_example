@@ -29,7 +29,6 @@ defmodule SandboxDemo.ProjectorRestartTest do
     :ok = Supervisor.terminate_child(supervisor, child_id)
     {:ok, new_pid} = Supervisor.restart_child(supervisor, child_id)
     refute new_pid == old_pid
-    assert_receive {_ready_ref, ^new_pid}, 5_000
 
     second_id = Ecto.UUID.generate()
 

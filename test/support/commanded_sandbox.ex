@@ -8,58 +8,34 @@ defmodule SandboxDemo.CommandedSandbox do
 
   alias SandboxDemo.Articles.Projector
 
-  defstruct [:application_name, :test_pid, :ready_ref]
+  defstruct [:application_name, :test_pid]
 
-  defmacro __using__(opts) do
-    quote do
-      @commanded_parameter_sets Keyword.get(unquote(opts), :parameterize)
-      setup_all context do
-        name =
-          SandboxDemo.CommandedSandbox.application_name(
-            __MODULE__,
-            @commanded_parameter_sets,
-            context
-          )
+  @doc """
+  Application name for a test module and parameter set, called from `setup_all`.
 
-        [commanded_application: name]
-      end
-    end
+  The `setup_all` context holds the module, its tags and its parameters, so
+  concurrent parameter sets get different names that are reused across runs.
+  """
+  def application_name(%{module: module} = setup_all_context) do
+    Module.concat(module, "App#{:erlang.phash2(setup_all_context)}")
   end
 
-  def application_name(module, nil, _context), do: module
-
-  def application_name(module, parameter_sets, context) do
-    index = Enum.find_index(parameter_sets, &(Map.take(context, Map.keys(&1)) == &1))
-    Module.concat(module, "Case#{index}")
-  end
-
+  # No readiness handshake: Commanded registers the projector for strong
+  # consistency when it starts, and after_start/1 runs before any event.
   def start!(application_name) do
-    sandbox = %__MODULE__{
-      application_name: application_name,
-      test_pid: self(),
-      ready_ref: make_ref()
-    }
-
+    sandbox = %__MODULE__{application_name: application_name, test_pid: self()}
     Mimic.stub(SandboxDemo, :application, fn -> application_name end)
-    supervisor = ExUnit.Callbacks.start_supervised!({__MODULE__, sandbox})
-    ready_ref = sandbox.ready_ref
-
-    receive do
-      {^ready_ref, _projector_pid} -> :ok
-    after
-      5_000 -> raise "Article projector did not start"
-    end
-
-    supervisor
+    ExUnit.Callbacks.start_supervised!({__MODULE__, sandbox})
   end
 
   def start_link(sandbox), do: Supervisor.start_link(__MODULE__, sandbox)
 
   @impl Supervisor
   def init(%__MODULE__{} = sandbox) do
+    # The projector also calls SandboxDemo.application(), so it needs the
+    # test's Mimic allowance as well as SQL access.
     on_start = fn ->
       SandboxDemoWeb.Sandbox.allow(SandboxDemo.Repo, sandbox.test_pid, self())
-      send(sandbox.test_pid, {sandbox.ready_ref, self()})
       :ok
     end
 

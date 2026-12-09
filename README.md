@@ -66,9 +66,9 @@ There is only one OTP application, `:sandbox_demo`:
 ## How isolation works
 
 1. **SQL:** Phoenix's generated `DataCase` starts an Ecto sandbox owner and registers its cleanup with `on_exit`. The browser case delegates SQL checkout and browser metadata setup to `PhoenixTest.Playwright.Case`.
-2. **Commanded:** `test/support/commanded_sandbox.ex` starts `{SandboxDemo, name: test_application}` with a fresh in-memory event store and aggregate tree. Names are reused per test module / declared ExUnit parameter set, not allocated as atoms per test execution.
+2. **Commanded:** `test/support/commanded_sandbox.ex` starts `{SandboxDemo, name: test_application}` with a fresh in-memory event store and aggregate tree. Each case template's `setup_all` derives the name from a hash of its context (module, tags, parameters), so names are reused per test module / declared ExUnit parameter set, not allocated as atoms per test execution.
 3. **Application selection:** Mimic stubs `SandboxDemo.application/0` for the test process. All application lookups stay qualified, including `SandboxDemo.application()` inside `SandboxDemo`; a local `application()` call bypasses the stub.
-4. **Projection processes:** The projector's standard Commanded `after_start/1` callback runs an optional `state.on_start` function. The test supplies a callback that grants Ecto and Mimic allowances from inside the projector, then signals readiness. Restarting the projector runs the callback again.
+4. **Projection processes:** The projector's standard Commanded `after_start/1` callback runs an optional `state.on_start` function. The test supplies a callback that grants Ecto and Mimic allowances from inside the projector. Restarting the projector runs the callback again. A closure is used instead of passing only the test pid because the projector needs the Mimic allowance too: it calls `SandboxDemo.application()` when broadcasting. No readiness handshake is needed: Commanded registers the projector for strong consistency as it starts, and `after_start/1` runs before any event is delivered.
 5. **Checkpoint isolation:** Each projector gets a name containing its test application name. Ecto projection checkpoints are keyed by this name in SQL; sharing a name would make concurrent transactions contend for the same row.
 6. **Teardown:** `start_supervised!` puts the Commanded tree under ExUnit supervision. ExUnit stops it before running the SQL owner's `on_exit` cleanup. There is no application restart, sleep, or global environment mutation between tests.
 
@@ -138,7 +138,7 @@ Resolved from current stable packages on 2026-09-11; the exact dependency graph 
 | Phoenix LiveView | 1.2.11 |
 | Ecto / Ecto SQL | 3.14.2 / 3.14.0 |
 | Phoenix Ecto | 4.7.0 |
-| Commanded | 1.4.11 |
+| Commanded | 1.4.12 |
 | Commanded Ecto projections | 1.4.0 |
 | Mimic | 2.4.0 |
 | PhoenixTest Playwright | 0.17.0 |

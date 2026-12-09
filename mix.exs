@@ -41,7 +41,7 @@ defmodule SandboxDemo.MixProject do
   defp deps do
     [
       {:phoenix, "~> 1.8.13"},
-      {:commanded, "~> 1.4.11"},
+      {:commanded, "~> 1.4.12"},
       {:commanded_ecto_projections, "~> 1.4.0"},
       {:mimic, "~> 2.4", only: :test},
       {:phoenix_test_playwright, "~> 0.17.0", only: :test, runtime: false},
